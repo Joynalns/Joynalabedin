@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Calculator - Desktop Final</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --primary: #27ae60; --dark: #2c3e50; --orange: #e67e22; --blue: #2980b9; }
+        
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: #f0f2f5; 
+            margin: 0; 
+            padding: 0; 
+            color: #333; 
+        }
+
+        .main-wrapper {
+            max-width: 1150px;
+            margin: 20px auto;
+            background: #fff;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 85px; 
+        }
+
+        .smart-header { 
+            text-align: center; 
+            background: #fff; 
+            padding: 25px 0; 
+            border-bottom: 4px solid var(--primary); 
+        }
+        .smart-header h1 { 
+            color: var(--dark); margin: 0; font-size: 32px; font-weight: 900; text-transform: uppercase; letter-spacing: 2px;
+        }
+        
+        .tabs { display: flex; background: #fff; border-bottom: 1px solid #ddd; position: sticky; top: 0; z-index: 100; }
+        .tab-btn { 
+            flex: 1; padding: 15px; color: white; cursor: pointer; font-size: 16px; font-weight: bold; border: none; text-align: center; transition: 0.3s; 
+        }
+        .tab-btn:nth-child(1) { background: #e74c3c; } 
+        .tab-btn:nth-child(2) { background: #16a085; } 
+        .tab-btn:nth-child(3) { background: #8e44ad; } 
+        .tab-btn:nth-child(4) { background: #2980b9; } 
+        .tab-btn:nth-child(5) { background: #f39c12; } 
+        .tab-btn:nth-child(6) { background: #27ae60; } 
+        .tab-btn.active { filter: brightness(1.2); border-bottom: 5px solid rgba(0,0,0,0.2); }
+
+        .info-bar { 
+            display: flex; justify-content: space-between; align-items: center; padding: 12px 25px; background: #f9f9f9; border-bottom: 1px solid #eee;
+        }
+        #selectedTabName { font-size: 20px; font-weight: bold; color: var(--dark); }
+        #clock { font-size: 14px; color: #555; font-weight: bold; }
+
+        .container { padding: 25px; min-height: 500px; }
+        .content { display: none; }
+        .content.active { display: block; }
+
+        .input-box { 
+            background: #f8f9fa; padding: 20px; border-radius: 10px; text-align: center; margin-bottom: 20px; border: 1px solid #e0e0e0;
+        }
+        input { 
+            width: 350px; padding: 10px; border: 2px solid var(--primary); border-radius: 6px; font-size: 22px; text-align: center; font-weight: bold; outline: none; 
+        }
+
+        .profit-summary { 
+            background: #fffde7; padding: 15px; border: 2px solid #fbc02d; margin-bottom: 20px; border-radius: 8px; display: none; text-align: center; font-weight: bold; font-size: 15px; color: #1b5e20; line-height: 2;
+        }
+
+        .export-section { display: none; justify-content: flex-end; gap: 10px; margin-bottom: 10px; }
+        .exp-btn { padding: 8px 16px; border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 13px; font-weight: bold; display: flex; align-items: center; gap: 8px; }
+        .bg-excel { background: #1d6f42; } .bg-pdf { background: #c0392b; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; background: #fff; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: center; font-size: 14px; }
+        th { background: #f4f4f4; font-weight: bold; }
+        .summary-row { background: #e8f5e9 !important; font-weight: bold; }
+        .emi-header { background: var(--dark); color: white; padding: 10px; margin-top: 25px; text-align: center; border-radius: 5px 5px 0 0; font-size: 16px; font-weight: bold; }
+
+        /* --- ক্যাশ টেবিল অপ্টিমাইজেশন --- */
+        .cash-container { max-width: 600px; margin: 0 auto; }
+        .cash-table th, .cash-table td { padding: 8px; }
+        .cash-table input { width: 150px; font-size: 18px; padding: 5px; }
+
+        .footer-fixed { 
+            position: fixed; bottom: 0; left: 0; width: 100%; background: #fff; padding: 15px 0; text-align: center; font-weight: bold; color: #c0392b; border-top: 3px solid var(--primary); font-size: 15px; z-index: 1000; box-shadow: 0 -2px 10px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body>
+
+<div class="main-wrapper">
+    <div class="smart-header">
+        <h1>Smart Calculator</h1>
+    </div>
+
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('loan', 'লোন ক্যালকুলেটর')">লোন</button>
+        <button class="tab-btn" onclick="openTab('msme', 'MSME Loan')">MSME</button>
+        <button class="tab-btn" onclick="openTab('savings_monthly', 'মুনাফা ভিত্তিক সঞ্চয়')">মুনাফা</button>
+        <button class="tab-btn" onclick="openTab('savings_voluntary', 'সেচ্ছা সঞ্চয়')">সঞ্চয়</button>
+        <button class="tab-btn" onclick="openTab('age', 'বয়স ক্যালকুলেটর')">বয়স</button>
+        <button class="tab-btn" onclick="openTab('cash', 'ক্যাশ মিলকরণ')">ক্যাশ</button>
+    </div>
+
+    <div class="info-bar">
+        <span id="selectedTabName">লোন ক্যালকুলেটর</span>
+        <span id="clock">লোড হচ্ছে...</span>
+    </div>
+
+    <div class="container">
+        <div id="loan" class="content active">
+            <div class="input-box">
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">ঋণের পরিমাণ লিখুন:</label>
+                <input type="number" id="loanAmount" oninput="calculateLoan()" placeholder="0.00" inputmode="numeric">
+            </div>
+            <div id="profitSummary" class="profit-summary"></div>
+            <div class="export-section" id="loanExports">
+                <button class="exp-btn bg-excel" onclick="exportToExcel('loanResults')">Excel Export</button>
+                <button class="exp-btn bg-pdf" onclick="downloadPDF('loanResults')">PDF Download</button>
+            </div>
+            <div id="loanResults"></div>
+        </div>
+
+        <div id="msme" class="content">
+            <div class="input-box">
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">MSME লোন পরিমাণ (১০ লক্ষ - ৩০ লক্ষ):</label>
+                <input type="number" id="msmeAmount" oninput="calculateMSME()" placeholder="0.00" inputmode="numeric">
+            </div>
+            <div id="msmeSummary" class="profit-summary"></div>
+            <div class="export-section" id="msmeExports">
+                <button class="exp-btn bg-excel" onclick="exportToExcel('msmeResults')">Excel Export</button>
+                <button class="exp-btn bg-pdf" onclick="downloadPDF('msmeResults')">PDF Download</button>
+            </div>
+            <div id="msmeResults"></div>
+        </div>
+
+        <div id="savings_monthly" class="content">
+            <div class="input-box">
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">বিনিয়োগের পরিমাণ:</label>
+                <input type="number" id="monthlyInvest" oninput="calculateMonthlySavings()" placeholder="0.00" inputmode="numeric">
+            </div>
+            <div id="monthlyResults"></div>
+        </div>
+
+        <div id="savings_voluntary" class="content">
+            <div class="input-box">
+                <label style="display:block; margin-bottom:8px; font-weight:bold;">মাসিক জমার পরিমাণ:</label>
+                <input type="number" id="voluntaryAmount" oninput="calculateVoluntary()" placeholder="0.00" inputmode="numeric">
+            </div>
+            <div id="voluntaryResults"></div>
+        </div>
+
+        <div id="age" class="content">
+            <div class="input-box">
+                <div style="display:flex; justify-content:center; gap:25px;">
+                    <div><label style="font-weight:bold;">জন্ম তারিখ:</label><br>
+                    <input type="text" id="dobInput" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDate(this); calcAge()" inputmode="numeric"></div>
+                    <div><label style="font-weight:bold;">আজকের তারিখ:</label><br>
+                    <input type="text" id="targetInput" placeholder="DD/MM/YYYY" maxlength="10" oninput="formatDate(this); calcAge()" inputmode="numeric"></div>
+                </div>
+                <div id="ageResult" style="margin-top:20px; font-size:26px; font-weight:bold; color:var(--blue);">তারিখ লিখুন</div>
+                <div id="totalDaysResult" style="font-size:16px; font-weight:bold; color:#d32f2f;"></div>
+            </div>
+            <div id="monthlyDetailsTable"></div>
+        </div>
+
+        <div id="cash" class="content">
+            <div class="cash-container">
+                <table class="cash-table">
+                    <thead><tr><th>নোট</th><th>সংখ্যা</th><th>মোট টাকা</th></tr></thead>
+                    <tbody id="cashBody">
+                        <script>
+                            [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1].forEach(n => {
+                                document.write(`<tr><td><b>${n} টাকা</b></td><td><input type="number" id="note_${n}" oninput="calcCash()" placeholder="0" inputmode="numeric"></td><td id="total_${n}" style="font-weight:bold;">0</td></tr>`);
+                            });
+                        </script>
+                    </tbody>
+                    <tr class="summary-row">
+                        <td colspan="2" style="text-align:right; padding-right:40px; font-size:18px;">সর্বমোট ক্যাশ:</td>
+                        <td id="grandTotal" style="font-size:20px; color:#27ae60;">0</td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="footer-fixed">Developed by Joynal Abedin</div>
+
+<script>
+    function updateClock() {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toLocaleDateString('bn-BD', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+    setInterval(updateClock, 1000); updateClock();
+
+    function openTab(id, name) {
+        document.querySelectorAll('.content, .tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(event) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+        }
+        document.getElementById('selectedTabName').innerText = name;
+    }
+
+    // লোন ক্যালকুলেশন
+    function calculateLoan() {
+        const p = parseFloat(document.getElementById('loanAmount').value);
+        const res = document.getElementById('loanResults'), exps = document.getElementById('loanExports'), summary = document.getElementById('profitSummary');
+        if(!p) { res.innerHTML=""; exps.style.display="none"; summary.style.display="none"; return; }
+        exps.style.display="flex"; summary.style.display="block";
+        let h = "", l1 = [], l2 = [];
+        const plans = [{m:12, r:95}, {m:18, r:67}, {m:24, r:53}, {m:36, r:40}, {m:48, r:33}, {m:60, r:29}];
+        plans.forEach((pl, idx) => {
+            let emi = Math.round((p / 1000) * pl.r), bal = p, rows = "", tInt = 0;
+            for(let i=1; i<=pl.m; i++) {
+                let int = Math.round(bal * 0.02), pp = (i === pl.m) ? bal : (emi - int);
+                rows += `<tr><td>${i}</td><td>${Math.round(bal).toLocaleString()}</td><td>${int.toLocaleString()}</td><td>${Math.round(pp).toLocaleString()}</td><td>${Math.round(pp + int).toLocaleString()}</td></tr>`;
+                tInt += int; bal -= pp;
+            }
+            let txt = `${pl.m} মা: কিস্তি ${emi.toLocaleString()}, লাভ ${tInt.toLocaleString()}`;
+            if(idx < 3) l1.push(txt); else l2.push(txt);
+            h += `<div class="emi-header">${pl.m} মাস (কিস্তি: ${emi})</div><table><thead><tr><th>কিস্তি</th><th>স্থিতি</th><th>চার্জ</th><th>আসল</th><th>মোট</th></tr></thead><tbody>${rows}</tbody><tr class="summary-row"><td colspan="2">মোট</td><td>${tInt.toLocaleString()}</td><td>${p.toLocaleString()}</td><td>${(tInt+p).toLocaleString()}</td></tr></table>`;
+        });
+        summary.innerHTML = l1.join(" | ") + "<br>" + l2.join(" | ");
+        res.innerHTML = h;
+    }
+
+    // MSME ক্যালকুলেশন
+    function calculateMSME() {
+        const p = parseFloat(document.getElementById('msmeAmount').value);
+        const res = document.getElementById('msmeResults'), exps = document.getElementById('msmeExports'), summary = document.getElementById('msmeSummary');
+        if(!p || p < 1000000) { res.innerHTML=""; exps.style.display="none"; summary.style.display="none"; return; }
+        exps.style.display="flex"; summary.style.display="block";
+        let h = "", l1 = [], mRate = 0.16/12;
+        const plans = [12, 24, 36, 48, 60];
+        plans.forEach((m, idx) => {
+            let emi = (m === 12) ? Math.round((p / 1100000) * 100100) : Math.round((p * mRate * Math.pow(1+mRate, m)) / (Math.pow(1+mRate, m)-1));
+            let bal = p, rows = "", tInt = 0;
+            for(let i=1; i<=m; i++) {
+                let int = Math.round(bal * mRate), pp = (i === m) ? bal : (emi - int);
+                rows += `<tr><td>${i}</td><td>${Math.round(bal).toLocaleString()}</td><td>${int.toLocaleString()}</td><td>${Math.round(pp).toLocaleString()}</td><td>${emi.toLocaleString()}</td></tr>`;
+                tInt += int; bal -= pp;
+            }
+            let txt = `${m} মা: কিস্তি ${emi.toLocaleString()}, লাভ ${tInt.toLocaleString()}`;
+            l1.push(txt);
+            h += `<div class="emi-header">MSME ${m} মাস (কিস্তি: ${emi.toLocaleString()})</div><table><thead><tr><th>কিস্তি নং</th><th>স্থিতি</th><th>চার্জ (১৬%)</th><th>আসল</th><th>মোট</th></tr></thead><tbody>${rows}</tbody><tr class="summary-row"><td colspan="2">মোট</td><td>${tInt.toLocaleString()}</td><td>${p.toLocaleString()}</td><td>${(tInt+p).toLocaleString()}</td></tr></table>`;
+        });
+        summary.innerHTML = l1.slice(0,3).join(" | ") + "<br>" + l1.slice(3).join(" | ");
+        res.innerHTML = h;
+    }
+
+    function calculateMonthlySavings() {
+        const amt = parseFloat(document.getElementById('monthlyInvest').value);
+        if(!amt) return;
+        let h = "<table><thead><tr><th>মেয়াদ</th><th>হার</th><th>মাসিক লভ্যাংশ</th></tr></thead><tbody>";
+        [{t:"১ ব.", r:"১১.৫২%", v:960},{t:"২ ব.", r:"১১.৬৪%", v:970},{t:"৩ ব.", r:"১১.৭৬%", v:980},{t:"৪ ব.", r:"১১.৮৮%", v:990},{t:"৫ ব.", r:"১২.০০%", v:1000}].forEach(s => {
+            h += `<tr><td>${s.t}</td><td>${s.r}</td><td style="color:red; font-weight:bold;">${Math.round((amt/100000)*s.v).toLocaleString()}</td></tr>`;
+        });
+        document.getElementById('monthlyResults').innerHTML = h + "</tbody></table>";
+    }
+
+    function calculateVoluntary() {
+        const p = parseFloat(document.getElementById('voluntaryAmount').value);
+        if(!p) return;
+        let h = "<table><thead><tr><th>মেয়াদ</th><th>মোট জমা</th><th>হার</th><th>পাবেন</th></tr></thead><tbody>";
+        [1,3,5,10].forEach(y => {
+            let r = (y<3)?6:(y<5)?7:(y<10)?9:10, i = r/100/12, n = y*12;
+            let total = p * ((Math.pow(1+i, n)-1)/i) * (1+i);
+            h += `<tr><td>${y} বছর</td><td>${(p*12*y).toLocaleString()}</td><td>${r}%</td><td style="color:blue; font-weight:bold;">${Math.round(total).toLocaleString()}</td></tr>`;
+        });
+        document.getElementById('voluntaryResults').innerHTML = h + "</tbody></table>";
+    }
+
+    function calcAge() {
+        const d1 = document.getElementById('dobInput').value, d2 = document.getElementById('targetInput').value;
+        if(d1.length < 10 || d2.length < 10) return;
+        const p1 = d1.split('/'), p2 = d2.split('/');
+        let b = new Date(p1[2], p1[1]-1, p1[0]), e = new Date(p2[2], p2[1]-1, p2[0]);
+        if(b > e) return;
+        let diff = e.getTime() - b.getTime(), totalDays = Math.floor(diff / 86400000) + 1;
+        let e_adj = new Date(e); e_adj.setDate(e_adj.getDate() + 1);
+        let y = e_adj.getFullYear()-b.getFullYear(), m = e_adj.getMonth()-b.getMonth(), d = e_adj.getDate()-b.getDate();
+        if(d<0){ m--; d += new Date(e_adj.getFullYear(), e_adj.getMonth(), 0).getDate(); }
+        if(m<0){ y--; m += 12; }
+        document.getElementById('ageResult').innerText = `${y} বছর, ${m} মাস, ${d} দিন`;
+        document.getElementById('totalDaysResult').innerText = `সর্বমোট দিন: ${totalDays.toLocaleString()} দিন`;
+        generateMonthlyTable(b, e);
+    }
+
+    function generateMonthlyTable(s, e) {
+        let cur = new Date(s), html = `<div class="emi-header">মাস ভিত্তিক বিস্তারিত দিন সংখ্যা</div><table><thead><tr><th>মাস</th><th>দিন</th></tr></thead><tbody>`, tot = 0;
+        const names = ["জানুয়ারি","ফেব্রুয়ারি","মার্চ","এপ্রিল","মে","জুন","জুলাই","আগস্ট","সেপ্টেম্বর","অক্টোবর","নভেম্বর","ডিসেম্বর"];
+        while(cur <= e) {
+            let m = cur.getMonth(), y = cur.getFullYear(), last = new Date(y, m + 1, 0);
+            if(last > e) last = new Date(e);
+            let d = Math.floor((last - cur) / 86400000) + 1;
+            html += `<tr><td>${names[m]}, ${y}</td><td>${d} দিন</td></tr>`;
+            tot += d; cur = new Date(y, m + 1, 1);
+        }
+        document.getElementById('monthlyDetailsTable').innerHTML = html + `<tr class="summary-row"><td>মোট দিন</td><td>${tot.toLocaleString()} দিন</td></tr></tbody></table>`;
+    }
+
+    function calcCash() {
+        let g = 0;
+        [1000, 500, 200, 100, 50, 20, 10, 5, 2, 1].forEach(n => {
+            let c = parseFloat(document.getElementById(`note_${n}`).value) || 0;
+            document.getElementById(`total_${n}`).innerText = (c*n).toLocaleString();
+            g += (c*n);
+        });
+        document.getElementById('grandTotal').innerText = g.toLocaleString() + " টাকা";
+    }
+
+    function formatDate(i) {
+        let v = i.value.replace(/\D/g,'').substring(0,8);
+        if(v.length>=2 && v.length<4) v = v.substring(0,2)+'/'+v.substring(2);
+        if(v.length>=4) v = v.substring(0,2)+'/'+v.substring(2,4)+'/'+v.substring(4);
+        i.value = v;
+    }
+
+    function downloadPDF(id) { html2pdf().from(document.getElementById(id)).save('Report.pdf'); }
+    function exportToExcel(id) {
+        const wb = XLSX.utils.book_new();
+        document.querySelectorAll("#" + id + " table").forEach((t, i) => XLSX.utils.book_append_sheet(wb, XLSX.utils.table_to_sheet(t), 'Table'+(i+1)));
+        XLSX.writeFile(wb, "Report.xlsx");
+    }
+</script>
+</body>
+</html>
